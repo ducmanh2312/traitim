@@ -9,9 +9,10 @@
   const scene = document.querySelector('#scene');
   let width = 0, height = 0, frame = 0, last = 0, time = 0;
   let particles = [], ripples = [], sparks = [];
-  const pointer = { active: false, x: 0, y: 0 };
+  const pointer = { active: false, down: false, x: 0, y: 0 };
   const offset = { x: 0, y: 0 };
-  let lastTrail = -1;
+  let lastTrail = -1, pulseBorn = -10;
+  let heartShape = [];
   function emitSparks(x, y, count, burst = false) {
     for (let i = 0; i < count; i++) {
       const angle = Math.random() * Math.PI * 2;
@@ -31,6 +32,7 @@
   }
   function releasePointer(event) {
     if (!event.isPrimary) return;
+    pointer.down = false;
     if (event.pointerType !== 'mouse' || event.type !== 'pointerup') pointer.active = false;
   }
   // Rounded lobes and a short, softened tip; sample by distance for even light.
@@ -62,6 +64,28 @@
     const t = (distance-lengths[cursor-1]) / (lengths[cursor]-lengths[cursor-1]);
     return { x: raw[cursor-1].x*(1-t)+raw[cursor].x*t, y: raw[cursor-1].y*(1-t)+raw[cursor].y*t };
   });
+  const deformation = points.map(() => ({ x: 0, y: 0 }));
+  function updateHeart(size, dt) {
+    const reach = Math.min(190, width*.4);
+    const follow = 1 - Math.exp(-dt*9);
+    const age = time-pulseBorn;
+    const pulse = age < 1.6 ? Math.sin(Math.min(1, age/.45)*Math.PI)*Math.exp(-age*1.5)*.12 : 0;
+    heartShape = points.map((p, i) => {
+      const x = width/2+p.x*size, y = height/2+(p.y-.06)*size;
+      const dx = pointer.x-offset.x-x, dy = pointer.y-offset.y-y;
+      const distance = Math.hypot(dx, dy);
+      const influence = pointer.active ? Math.pow(Math.max(0, 1-distance/reach), 2) : 0;
+      // Hover draws the nearby edge inward; holding stretches it more clearly.
+      const strength = pointer.down ? 1.2 : .65;
+      const targetX = Math.max(-65, Math.min(65, dx*influence*strength));
+      const targetY = Math.max(-65, Math.min(65, dy*influence*strength));
+      const d = deformation[i];
+      d.x += (targetX-d.x)*follow; d.y += (targetY-d.y)*follow;
+      // A fading wave travels around the heart after a press.
+      const wave = age < 1.6 ? Math.sin(i/points.length*Math.PI*4-age*9)*Math.exp(-age*2)*8 : 0;
+      return { x: x+d.x+p.x*(size*pulse+wave), y: y+d.y+(p.y-.06)*(size*pulse+wave) };
+    });
+  }
   const dust = Array.from({ length: 480 }, () => ({
     position: Math.random() * 240,
     spread: (Math.random() - .5) * 30,
@@ -121,21 +145,22 @@
     const ease = 1 - Math.exp(-dt * 5);
     offset.x += ((pointer.active ? (pointer.x/width - .5)*24 : 0) - offset.x)*ease;
     offset.y += ((pointer.active ? (pointer.y/height - .5)*18 : 0) - offset.y)*ease;
+    updateHeart(size, dt);
     ctx.save();
     ctx.translate(offset.x, offset.y);
     // Build the silhouette entirely from light: no continuous outline.
     ctx.shadowBlur = 0;
     for (let i = 0; i < points.length; i += 3) {
-      const p = points[i];
-      sparkle(width/2 + p.x*size, height/2 + (p.y-.06)*size, 18, .11);
+      const p = heartShape[i];
+      sparkle(p.x, p.y, 18, .11);
     }
     for (const speck of dust) {
       const position = (speck.position + time * 5) % 240;
       const index = Math.floor(position), blend = position - index;
-      const p = points[index], q = points[(index + 1) % 240];
+      const p = heartShape[index], q = heartShape[(index + 1) % 240];
       const spread = speck.spread * (.65 + .35 * Math.sin(speck.phase + time * .6));
-      const x = width / 2 + (p.x*(1-blend)+q.x*blend) * size + Math.cos(speck.phase) * spread;
-      const y = height / 2 + (p.y*(1-blend)+q.y*blend-.06) * size + Math.sin(speck.phase) * spread;
+      const x = (p.x*(1-blend)+q.x*blend) + Math.cos(speck.phase) * spread;
+      const y = (p.y*(1-blend)+q.y*blend) + Math.sin(speck.phase) * spread;
       const shimmer = .5 + .5 * Math.sin(time * 1.4 + speck.phase);
       ctx.globalAlpha = .18 + shimmer * .5;
       ctx.fillStyle = speck.radius > 1 ? '#ffe4ed' : '#f58cb8';
@@ -145,17 +170,17 @@
     for (let comet = 0; comet < 2; comet++) {
       const head = Math.floor(time * 12 + comet * 120) % 240;
       for (let segment = 0; segment < 18; segment++) {
-        const p = points[(head - segment + 240) % 240];
-        sparkle(width/2 + p.x*size, height/2 + (p.y-.06)*size,
+        const p = heartShape[(head - segment + 240) % 240];
+        sparkle(p.x, p.y,
           9, Math.pow(1 - segment / 18, 2) * .55);
       }
     }
     ctx.shadowBlur = 0;
     // Scattered four-point glints bloom slowly along the outline.
     for (let i = 0; i < 9; i++) {
-      const p = points[(i * 27 + 11) % 240];
+      const p = heartShape[(i * 27 + 11) % 240];
       const brightness = Math.pow(.5 + .5 * Math.sin(time * 1.1 + i * 2.3), 4);
-      const x = width/2 + p.x*size, y = height/2 + (p.y-.06)*size;
+      const x = p.x, y = p.y;
       sparkle(x, y, 15 + brightness*9, .25 + brightness*.65);
       ctx.globalAlpha = brightness * .8;
       ctx.fillStyle = '#fff0f5';
@@ -228,6 +253,8 @@
     cancelAnimationFrame(frame); last = 0;
     if (reduced.matches || document.hidden) {
       ripples = []; sparks = []; pointer.active = false;
+      pointer.down = false; pulseBorn = -10;
+      deformation.forEach(d => { d.x = d.y = 0; });
       offset.x = offset.y = 0;
       particles.forEach(p => { p.ox = p.oy = 0; });
     }
@@ -236,6 +263,13 @@
   scene.addEventListener('pointerdown', event => {
     if (reduced.matches || !event.isPrimary || event.button !== 0) return;
     trackPointer(event);
+    pointer.down = true;
+    pulseBorn = time;
+    // Scatter light from the heart itself, not only from the touch position.
+    for (let i = 0; i < heartShape.length; i += 20) {
+      const p = heartShape[i];
+      emitSparks(p.x+offset.x, p.y+offset.y, 4, true);
+    }
     emitSparks(event.clientX, event.clientY, 22, true);
     ripples.push({ x: event.clientX, y: event.clientY, born: time });
     if (ripples.length > 8) ripples.shift();
@@ -244,7 +278,7 @@
   for (const name of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']) {
     scene.addEventListener(name, releasePointer);
   }
-  window.addEventListener('blur', () => { pointer.active = false; });
+  window.addEventListener('blur', () => { pointer.active = false; pointer.down = false; });
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', restart);
   reduced.addEventListener('change', restart);
