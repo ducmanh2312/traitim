@@ -8,7 +8,31 @@
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const scene = document.querySelector('#scene');
   let width = 0, height = 0, frame = 0, last = 0, time = 0;
-  let particles = [], ripples = [];
+  let particles = [], ripples = [], sparks = [];
+  const pointer = { active: false, x: 0, y: 0 };
+  const offset = { x: 0, y: 0 };
+  let lastTrail = -1;
+  function emitSparks(x, y, count, burst = false) {
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = (burst ? 35 : 8) + Math.random() * (burst ? 90 : 25);
+      sparks.push({ x, y, vx: Math.cos(angle)*speed, vy: Math.sin(angle)*speed,
+        born: time, life: .5 + Math.random()*.7, radius: 4 + Math.random()*7 });
+    }
+    if (sparks.length > 120) sparks.splice(0, sparks.length - 120);
+  }
+  function trackPointer(event) {
+    if (reduced.matches || !event.isPrimary) return;
+    pointer.active = true; pointer.x = event.clientX; pointer.y = event.clientY;
+    if (time - lastTrail > .035) {
+      emitSparks(pointer.x, pointer.y, 2);
+      lastTrail = time;
+    }
+  }
+  function releasePointer(event) {
+    if (!event.isPrimary) return;
+    if (event.pointerType !== 'mouse' || event.type !== 'pointerup') pointer.active = false;
+  }
   // Rounded lobes and a short, softened tip; sample by distance for even light.
   const curves = [
     [[0, -.5], [.34, -.99], [.96, -.94], [.96, -.34]],
@@ -94,6 +118,11 @@
     aura.addColorStop(1, '#a263dc00');
     ctx.fillStyle = aura;
     ctx.fillRect(0, 0, width, height);
+    const ease = 1 - Math.exp(-dt * 5);
+    offset.x += ((pointer.active ? (pointer.x/width - .5)*24 : 0) - offset.x)*ease;
+    offset.y += ((pointer.active ? (pointer.y/height - .5)*18 : 0) - offset.y)*ease;
+    ctx.save();
+    ctx.translate(offset.x, offset.y);
     // Build the silhouette entirely from light: no continuous outline.
     ctx.shadowBlur = 0;
     for (let i = 0; i < points.length; i += 3) {
@@ -137,22 +166,52 @@
       ctx.quadraticCurveTo(x-1, y+1, x-length*.65, y);
       ctx.quadraticCurveTo(x-1, y-1, x, y-length); ctx.fill();
     }
+    ctx.restore();
+    const nearby = [];
     for (const p of particles) {
       if (!reduced.matches) {
         p.y -= p.speed * dt;
         if (p.y < -8) p.y = height + 8;
       }
-      const x = p.x + Math.sin(time * .35 + p.phase) * 14;
+      let x = p.x + Math.sin(time * .35 + p.phase) * 14, y = p.y;
+      if (pointer.active) {
+        const dx = x-pointer.x, dy = y-pointer.y, distance = Math.hypot(dx, dy);
+        const force = Math.max(0, 1-distance/140);
+        const targetX = dx/Math.max(distance, 1)*force*32;
+        const targetY = dy/Math.max(distance, 1)*force*32;
+        p.ox = (p.ox || 0) + (targetX-(p.ox || 0))*ease;
+        p.oy = (p.oy || 0) + (targetY-(p.oy || 0))*ease;
+        if (distance < 150 && nearby.length < 8) nearby.push({ x: x+p.ox, y: y+p.oy });
+      } else {
+        p.ox = (p.ox || 0)*(1-ease); p.oy = (p.oy || 0)*(1-ease);
+      }
+      x += p.ox; y += p.oy;
       ctx.globalAlpha = .2 + .4 * (.5 + .5 * Math.sin(time * 1.2 + p.phase));
       ctx.fillStyle = '#fbd3e7';
-      ctx.beginPath(); ctx.arc(x, p.y, p.radius, 0, Math.PI * 2); ctx.fill();
+      ctx.beginPath(); ctx.arc(x, y, p.radius, 0, Math.PI * 2); ctx.fill();
       if (p.radius > 1.6) {
-        sparkle(x, p.y, 9 + p.radius*3, .2 + .15*Math.sin(time+p.phase));
+        sparkle(x, y, 9 + p.radius*3, .2 + .15*Math.sin(time+p.phase));
         ctx.globalAlpha = .4;
         ctx.strokeStyle = '#fbd3e7'; ctx.lineWidth = .5;
-        ctx.beginPath(); ctx.moveTo(x - 4, p.y); ctx.lineTo(x + 4, p.y);
-        ctx.moveTo(x, p.y - 4); ctx.lineTo(x, p.y + 4); ctx.stroke();
+        ctx.beginPath(); ctx.moveTo(x - 4, y); ctx.lineTo(x + 4, y);
+        ctx.moveTo(x, y - 4); ctx.lineTo(x, y + 4); ctx.stroke();
       }
+    }
+    // Only connect a small local constellation, never a full-screen mesh.
+    ctx.strokeStyle = '#edbddb'; ctx.lineWidth = .6;
+    for (let i = 0; i < nearby.length; i++) {
+      for (let j = i+1; j < nearby.length; j++) {
+        const a = nearby[i], b = nearby[j], distance = Math.hypot(a.x-b.x, a.y-b.y);
+        if (distance > 100) continue;
+        ctx.globalAlpha = (1-distance/100)*.3;
+        ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+      }
+    }
+    sparks = sparks.filter(p => time-p.born < p.life);
+    for (const p of sparks) {
+      p.x += p.vx*dt; p.y += p.vy*dt;
+      const fade = 1-(time-p.born)/p.life;
+      sparkle(p.x, p.y, p.radius*fade+2, fade*.7);
     }
     ripples = ripples.filter(r => time - r.born < 1.2);
     for (const r of ripples) {
@@ -167,14 +226,25 @@
   }
   function restart() {
     cancelAnimationFrame(frame); last = 0;
-    if (reduced.matches) ripples = [];
+    if (reduced.matches || document.hidden) {
+      ripples = []; sparks = []; pointer.active = false;
+      offset.x = offset.y = 0;
+      particles.forEach(p => { p.ox = p.oy = 0; });
+    }
     if (!document.hidden) frame = requestAnimationFrame(draw);
   }
   scene.addEventListener('pointerdown', event => {
     if (reduced.matches || !event.isPrimary || event.button !== 0) return;
+    trackPointer(event);
+    emitSparks(event.clientX, event.clientY, 22, true);
     ripples.push({ x: event.clientX, y: event.clientY, born: time });
     if (ripples.length > 8) ripples.shift();
   });
+  scene.addEventListener('pointermove', trackPointer);
+  for (const name of ['pointerup', 'pointercancel', 'pointerleave', 'lostpointercapture']) {
+    scene.addEventListener(name, releasePointer);
+  }
+  window.addEventListener('blur', () => { pointer.active = false; });
   window.addEventListener('resize', resize);
   document.addEventListener('visibilitychange', restart);
   reduced.addEventListener('change', restart);
