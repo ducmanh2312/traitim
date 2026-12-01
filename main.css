@@ -76,6 +76,7 @@ body::after {
   color: #ffe7f2;
   text-shadow: 0 0 8px #fff1f450, 0 0 22px #f19cbbcc, 0 0 50px #ee81bd88;
   pointer-events: none;
+  animation: title-reveal 15s ease both;
 }
 #scene {
   position: relative;
@@ -120,6 +121,10 @@ body::after {
   user-select: none;
   transition: border-color .4s ease, box-shadow .4s ease;
 }
+#spin-container.is-opening img {
+  transition: transform 1s ease var(--intro-delay, 0s), border-color .4s ease, box-shadow .4s ease;
+}
+@keyframes title-reveal { from { opacity: 0; } to { opacity: 1; } }
 #spin-container img:hover {
   border-color: #fff0f6;
   box-shadow: 0 16px 38px #0008, 0 0 28px #efb1d155;
@@ -134,5 +139,6 @@ body.is-hidden .atmosphere::before, body.is-hidden .atmosphere::after { animatio
 @media (prefers-reduced-motion: reduce) {
   #spin-container { animation-play-state: paused; }
   .atmosphere::before, .atmosphere::after { animation: none; }
-  #spin-container img { transition: none; }
+  #spin-container img, #spin-container.is-opening img { transition: none; }
+  .album-title { animation: none; }
 }
