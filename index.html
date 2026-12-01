@@ -1,43 +1,33 @@
 <!DOCTYPE html>
 <html lang="vi">
 <head>
-    <meta charset="UTF-8">
-    <meta http-equiv="X-UA-Compatible" content="IE=edge">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Đức Mạnh</title>
-    <link rel="shortcut icon" href="./icon.png" type="image/x-icon">
-    <link rel="stylesheet" href="main.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script&display=swap" rel="stylesheet">
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#100916">
+<meta name="description" content="ROSE — những khoảnh khắc yêu thương trong album ảnh 3D.">
+<title>ROSE · Đức Mạnh</title>
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="main.css">
+<script src="main.js" defer></script>
+<script src="heart.js" defer></script>
 </head>
 <body>
-    
-    <div id="drag-container">
-        <div id="spin-container">
-          <img src="./img/img1.jpg" alt="">
-          <img src="./img/img2.jpg" alt="">
-          <img src="./img/img3.jpg" alt="">
-          <img src="./img/img4.jpg" alt="">
-          <img src="./img/img5.jpg" alt="">
-          <img src="./img/img6.jpg" alt="">
-          <img src="./img/img7.jpg" alt="">
-          <img src="./img/img8.jpg" alt="">
-          
-            <p>ROSE</p>
-          
-        
-        </div>
-        <div id="ground"></div>
-      </div>
-      
-      <div id="music-container"></div>
-      <div id="canva">
-      <canvas id="canvas"></canvas>
-    </div>
-    <audio autoplay loop >
-      <source src="./music.mp3" type="audio/mpeg">
-    </audio>
-    <script src="main.js"></script>
+<div class="atmosphere" aria-hidden="true"></div>
+<canvas id="canvas" aria-hidden="true"></canvas>
+<main id="scene" tabindex="0" aria-label="Album ảnh 3D">
+<div id="drag-container"><div id="spin-container">
+<img src="img/img1.jpg" alt="Kỷ niệm 1" draggable="false">
+<img src="img/img2.jpg" alt="Kỷ niệm 2" draggable="false">
+<img src="img/img3.jpg" alt="Kỷ niệm 3" draggable="false">
+<img src="img/img4.jpg" alt="Kỷ niệm 4" draggable="false">
+<img src="img/img5.jpg" alt="Kỷ niệm 5" draggable="false">
+<img src="img/img6.jpg" alt="Kỷ niệm 6" draggable="false">
+<img src="img/img7.jpg" alt="Kỷ niệm 7" draggable="false">
+<img src="img/img8.jpg" alt="Kỷ niệm 8" draggable="false">
+<h1 class="album-title">ROSE</h1>
+</div></div>
+</main>
+
+<audio src="music.mp3" loop preload="none"></audio>
 </body>
 </html>

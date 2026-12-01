@@ -1,160 +1,138 @@
-* {
-    margin: 0;
-    padding: 0;
-  }
-  
-  html,
-  body {
-    height: 100%;
-    /* for touch screen */
-    touch-action: none; 
-  }
-  
-  body {
-    overflow: hidden;
-    display: -webkit-box;
-    display: -ms-flexbox;
-    display: flex;
-    background: #111;
-    -webkit-perspective: 1000px;
-            perspective: 1000px;
-    -webkit-transform-style: preserve-3d;
-            transform-style: preserve-3d;
-  }
-  
-  #drag-container, #spin-container {
-    position: relative;
-    display: -webkit-box;
-    display: -ms-flexbox;
-    display: flex;
-    margin: auto;
-    -webkit-transform-style: preserve-3d;
-            transform-style: preserve-3d;
-    -webkit-transform: rotateX(-10deg);
-            transform: rotateX(-10deg);
-            z-index: 100;
-  }
-  
-  #drag-container img, #drag-container video {
-    -webkit-transform-style: preserve-3d;
-            transform-style: preserve-3d;
-    position: absolute;
-    left: 0;
-    top: 0;
-    max-width: 120%;
-    max-height: 120%; 
-    line-height: 200px;
-    font-size: 50px;
-    text-align: center;
-    -webkit-box-shadow: 0 0 8px #fff;
-            box-shadow: 0 0 8px #fff;
-    -webkit-box-reflect: below 10px linear-gradient(transparent, transparent, #0005);
-  }
-  
-  #drag-container img:hover, #drag-container video:hover {
-    -webkit-box-shadow: 0 0 15px #fffd;
-            box-shadow: 0 0 15px #fffd;
-    -webkit-box-reflect: below 10px linear-gradient(transparent, transparent, #0007);
-  }
-  
-  #drag-container p {
-    
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    -webkit-transform: translate(-50%,-50%) rotateX(90deg);
-            transform: translate(-50%,-50%) rotateX(90deg);
-    color: rgb(0, 195, 255);
-    animation: fadein ease 15s;
-  }
-
-  @keyframes fadein {
-      from {
-          opacity:0;
-          
-      }
-      to {
-          opacity: 1;
-          
-      }
-  }
-  
-  #ground {
-    width: 900px;
-    height: 900px;
-    position: absolute;
-    top: 100%;
-    left: 50%;
-    -webkit-transform: translate(-50%,-50%) rotateX(90deg);
-            transform: translate(-50%,-50%) rotateX(90deg);
-    background: -webkit-radial-gradient(center center, farthest-side , #9993, transparent);
-  }
-  
-  #music-container {
-    position: absolute;
-    top: 0;
-    left: 0;
-    display: none;
-  }
-  
-  @-webkit-keyframes spin {
-    from{
-      -webkit-transform: rotateY(0deg);
-              transform: rotateY(0deg);
-    } to{
-      -webkit-transform: rotateY(360deg);
-              transform: rotateY(360deg);
-    }
-  }
-  
-  @keyframes spin {
-    from{
-      -webkit-transform: rotateY(0deg);
-              transform: rotateY(0deg);
-    } to{
-      -webkit-transform: rotateY(360deg);
-              transform: rotateY(360deg);
-    }
-  }
-  @-webkit-keyframes spinRevert {
-    from{
-      -webkit-transform: rotateY(360deg);
-              transform: rotateY(360deg);
-    } to{
-      -webkit-transform: rotateY(0deg);
-              transform: rotateY(0deg);
-    }
-  }
-  @keyframes spinRevert {
-    from{
-      -webkit-transform: rotateY(360deg);
-              transform: rotateY(360deg);
-    } to{
-      -webkit-transform: rotateY(0deg);
-              transform: rotateY(0deg);
-    }
-  }
-
-  #canvas {
-    background-color:transparent;   
-    color: transparent; 
-    margin: 0;
-    overflow: hidden;
-    background-repeat: no-repeat;
-    width: 100vw;
-  }
-
-
-#canva {
-    position: absolute;
-    top: 0px;
-    right: 0px;
-    overflow: hidden;
+:root {
+  color-scheme: dark;
+  font-family: system-ui, sans-serif;
+  background: #0c0810;
+  color: #fff0f6;
 }
-
-p {
-    font-family: 'Dancing Script', cursive;
-    font-family: 'Rampart One', cursive;
-    font-size: 4vw;
-    
+* { box-sizing: border-box; }
+body {
+  margin: 0;
+  min-height: 100svh;
+  display: grid;
+  grid-template-rows: 1fr;
+  isolation: isolate;
+  background: radial-gradient(ellipse at 50% 56%, #54203855, transparent 60%),
+              radial-gradient(ellipse at 15% 15%, #38244444, transparent 45%), #0c0810;
+}
+/* Broad, diffuse light gives depth without a visible frame or repeated dots. */
+.atmosphere {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  z-index: -2;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 48%, #42203b55, transparent 60%),
+              radial-gradient(ellipse at 50% 100%, #35162d66, transparent 55%);
+}
+.atmosphere::before, .atmosphere::after {
+  content: "";
+  position: absolute;
+  width: 80vmax;
+  height: 65vmax;
+  border-radius: 50%;
+  filter: blur(60px);
+  opacity: .32;
+  animation: drift 24s ease-in-out infinite alternate;
+}
+.atmosphere::before {
+  top: -40vmax;
+  left: -25vmax;
+  background: radial-gradient(ellipse, #88517455, #54274c22 40%, transparent 65%);
+}
+.atmosphere::after {
+  right: -35vmax;
+  bottom: -40vmax;
+  background: radial-gradient(ellipse, #66508066, #30224422 40%, transparent 65%);
+  animation-delay: -12s;
+}
+body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  background: radial-gradient(ellipse at center, transparent 45%, #05030970 100%);
+}
+#canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  z-index: -1;
+  opacity: .9;
+  mix-blend-mode: screen;
+  pointer-events: none;
+}
+/* Place the title on the centre plane of the original 3D carousel. */
+.album-title {
+  position: absolute;
+  top: 100%;
+  left: 50%;
+  margin: 0;
+  transform: translate(-50%, -50%) rotateX(90deg);
+  font: normal clamp(2rem, 5vw, 4rem)/1 Georgia, 'Times New Roman', serif;
+  letter-spacing: .12em;
+  padding-left: .12em;
+  color: #ffe7f2;
+  text-shadow: 0 0 8px #fff1f450, 0 0 22px #f19cbbcc, 0 0 50px #ee81bd88;
+  pointer-events: none;
+}
+#scene {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  perspective: 1100px;
+  overflow: hidden;
+  touch-action: none;
+  cursor: grab;
+  min-height: 100svh;
+}
+#scene:active { cursor: grabbing; }
+#scene::before {
+  content: "";
+  position: absolute;
+  width: min(85vw, 760px);
+  height: 160px;
+  top: 58%;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #e598bd22, #a161a111 35%, transparent 70%);
+  pointer-events: none;
+}
+#drag-container, #spin-container {
+  position: relative;
+  transform-style: preserve-3d;
+  width: clamp(76px, 20vw, 132px);
+  height: clamp(110px, 29vw, 186px);
+}
+#spin-container { animation: spin 60s linear infinite; }
+#spin-container img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border: 2px solid #f5dce8cc;
+  border-radius: 9px;
+  background: #f0e3e7;
+  box-shadow: 0 12px 32px #0006, 0 0 24px #e8a0bb30, 0 0 60px #c874a316;
+  -webkit-box-reflect: below 12px linear-gradient(transparent 55%, #00000018);
+  user-select: none;
+  transition: border-color .4s ease, box-shadow .4s ease;
+}
+#spin-container img:hover {
+  border-color: #fff0f6;
+  box-shadow: 0 16px 38px #0008, 0 0 28px #efb1d155;
+}
+@keyframes drift { to { transform: translate(8vw, 5vh) scale(1.12); } }
+body.is-hidden .atmosphere::before, body.is-hidden .atmosphere::after { animation-play-state: paused; }
+:focus-visible { outline: 2px solid #dea9c0; outline-offset: -8px; }
+@keyframes spin { to { transform: rotateY(-360deg); } }
+@media (max-width: 480px) {
+  #spin-container img { border-width: 1.5px; border-radius: 6px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  #spin-container { animation-play-state: paused; }
+  .atmosphere::before, .atmosphere::after { animation: none; }
+  #spin-container img { transition: none; }
 }
